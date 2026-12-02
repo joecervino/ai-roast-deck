@@ -69,3 +69,7 @@ node collector.mjs --pack       # gather your own coding-tool history
 - **Build with a deck inside:** `node build.mjs my-deck.json --title "My AI Roast Deck" --out dist/mine.html`. It writes one copy for a Claude artifact and one standalone page.
 - **Change the cards or the voice:** edit [prompts/deck-prompt.md](prompts/deck-prompt.md).
 - **Change the gather prompts:** edit [prompts/gather-chat.md](prompts/gather-chat.md) and [prompts/gather-coding.md](prompts/gather-coding.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
