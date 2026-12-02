@@ -1,0 +1,225 @@
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Fraunces:ital,opsz,wght@1,9..144,500&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: one card table. A full-height 3D stage for the deck, and a step-by-step "make yours" page. Deliberately single-theme: a dark card table at night. */
+:root {
+  --felt: #1b0f22;
+  --felt-2: #2e1838;
+  --line: #4a2f55;
+  --paper: #f1ebe0;
+  --ink: #1a1320;
+  --muted: #b6a6c2;
+  --coral: #ff6b4a;
+  --gold: #e8b84a;
+  --ok: #7fd89b;
+  --bad: #ff8a80;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --flavor: "Fraunces", Georgia, serif;
+  --mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--felt);
+  color: var(--paper);
+  font: 16px/1.5 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.app { display: flex; flex-direction: column; min-height: 100%; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.brand b { font-family: var(--display); font-weight: 900; font-stretch: 70%; font-size: 26px; letter-spacing: .01em; text-transform: uppercase; line-height: 1; }
+.brand span { color: var(--muted); font-size: 13px; }
+.tabs { display: flex; gap: 4px; background: var(--felt-2); border-radius: 999px; padding: 4px; }
+.tabs a { text-decoration: none; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.tabs a[aria-current="page"] { background: var(--paper); color: var(--ink); }
+
+/* ---------- deck view ---------- */
+.deckview { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 560px; }
+.stage { position: relative; flex: 1; min-height: 480px; overflow: hidden; touch-action: pan-y; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.stage.recording canvas { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.hint {
+  position: absolute; z-index: 2; left: 50%; bottom: 18px; transform: translateX(-50%);
+  background: color-mix(in srgb, var(--felt) 80%, transparent); border: 1px solid var(--line);
+  padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); pointer-events: none; white-space: nowrap;
+}
+.badge-sample { position: absolute; z-index: 2; top: 12px; left: max(16px, env(safe-area-inset-left, 0px)); font: 700 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--gold); padding: 6px 8px; border-radius: 4px; }
+.controls {
+  display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+  padding-block: 12px 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  border-top: 1px solid var(--line);
+}
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--felt-2);
+  padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--coral); border-color: var(--coral); color: var(--ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.counter { font: 700 14px/1 var(--mono); color: var(--muted); min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.sep { width: 1px; height: 24px; background: var(--line); }
+
+.fallback { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 24px max(16px, env(safe-area-inset-left, 0px)); }
+.fallback img { scroll-snap-align: center; width: min(320px, 78vw); height: auto; flex: none; border-radius: 18px; cursor: pointer; }
+
+/* ---------- dialog ---------- */
+.overlay { position: fixed; inset: 0; background: rgba(10, 4, 14, .72); display: grid; place-items: center; padding: 16px; z-index: 20; }
+.sheet { background: var(--felt-2); border: 1px solid var(--line); border-radius: 16px; padding: 20px; width: min(560px, 100%); max-height: 90vh; overflow: auto; display: grid; gap: 14px; }
+.sheet h2 { margin: 0; font: 900 24px/1.1 var(--display); font-stretch: 75%; text-transform: uppercase; }
+.sheet p { margin: 0; color: var(--muted); }
+.sheet video { width: 100%; max-height: 52vh; border-radius: 10px; background: #000; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.rec-status { position: absolute; z-index: 2; top: 12px; right: max(16px, env(safe-area-inset-right, 0px)); background: var(--coral); color: var(--ink); font: 700 12px/1 var(--mono); padding: 8px 10px; border-radius: 6px; letter-spacing: .08em; }
+
+/* ---------- make view ---------- */
+.make { padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.make-inner { max-width: 880px; margin: 0 auto; display: grid; gap: 40px; }
+.make-hero h1 { margin: 0 0 10px; font: 900 clamp(36px, 7vw, 64px)/0.95 var(--display); font-stretch: 68%; text-transform: uppercase; text-wrap: balance; }
+.make-hero p { margin: 0; max-width: 62ch; color: var(--muted); font-size: 17px; }
+.step { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; }
+.step-num { font: 900 44px/1 var(--display); font-stretch: 62%; color: var(--coral); }
+.step h2 { margin: 4px 0 6px; font: 800 22px/1.2 var(--display); font-stretch: 90%; }
+.step > div > p { margin: 0 0 14px; color: var(--muted); max-width: 64ch; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip { border: 1px solid var(--line); background: transparent; padding: 6px 12px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.prompt-box { position: relative; border: 1px solid var(--line); border-radius: 12px; background: #140a19; }
+.prompt-box pre { margin: 0; padding: 16px; max-height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 13px/1.55 var(--mono); color: #e6dcef; }
+.prompt-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.prompt-tools small { color: var(--muted); }
+textarea { width: 100%; min-height: 130px; resize: vertical; background: #140a19; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: 13px/1.5 var(--mono); }
+.source { display: grid; gap: 6px; }
+.source-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.status { font: 700 12px/1.3 var(--mono); }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+.status.idle { color: var(--muted); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+.fields label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.fields input { background: #140a19; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 14px 0; }
+.fact { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.fact b { display: block; font: 900 26px/1.1 var(--display); font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.fact span { font-size: 12px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media (max-width: 520px) { .brand span { display: none; } .sep { display: none; } }
+</style>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><b>AI Roast Deck</b><span id="brand-sub">Your AI roasts your last 365 days</span></div>
+    <nav class="tabs" aria-label="Views">
+      <a href="#deck" id="tab-deck">Deck</a>
+      <a href="#make" id="tab-make">Make yours</a>
+    </nav>
+  </header>
+
+  <main id="view-deck" class="deckview">
+    <div class="stage" id="stage" aria-label="3D card deck. Use the buttons below or the arrow keys.">
+      <span class="badge-sample" id="sample-badge" hidden>Sample deck · made-up person</span>
+      <span class="hint" id="hint">Tap the pack to open it</span>
+    </div>
+    <div class="fallback" id="fallback" hidden></div>
+    <div class="controls">
+      <button class="btn" id="b-prev" type="button" aria-label="Previous card">← Prev</button>
+      <span class="counter" id="counter" aria-live="polite">Pack</span>
+      <button class="btn" id="b-next" type="button" aria-label="Next card">Next →</button>
+      <span class="sep"></span>
+      <button class="btn" id="b-flip" type="button">Flip card</button>
+      <button class="btn" id="b-all" type="button">See all</button>
+      <button class="btn" id="b-again" type="button">New pack</button>
+      <span class="sep"></span>
+      <button class="btn" id="b-private" type="button" hidden aria-pressed="false">Hide private cards</button>
+      <button class="btn primary" id="b-video" type="button">Make video</button>
+      <button class="btn" id="b-link" type="button" hidden>Copy share link</button>
+    </div>
+    <p class="sr-only" id="card-text" aria-live="polite"></p>
+  </main>
+
+  <main id="view-make" class="make" hidden>
+    <div class="make-inner">
+      <section class="make-hero">
+        <h1>Get roasted by your own AI</h1>
+        <p>Your AI already knows what you've been up to. These prompts get it to count your last 365 days, then turn that into 9 trading cards that roast you for being human. Nothing you paste here leaves your browser.</p>
+      </section>
+
+      <section class="step">
+        <span class="step-num">1</span>
+        <div>
+          <h2>Ask each AI you use what it knows</h2>
+          <p>Pick a tool, copy the prompt, paste it into that AI, and copy back the block it gives you. Do it once for every AI you use.</p>
+          <div class="chips" id="gather-chips" role="group" aria-label="AI tool"></div>
+          <div class="prompt-box">
+            <pre id="gather-text"></pre>
+            <div class="prompt-tools"><small id="gather-tip"></small><button class="btn" type="button" id="b-copy-gather">Copy prompt</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="step">
+        <span class="step-num">2</span>
+        <div>
+          <h2>Paste what each AI gave you</h2>
+          <p>One box per AI. The page checks each block and adds them up.</p>
+          <div id="sources" style="display:grid;gap:14px"></div>
+          <div class="row" style="margin-top:10px"><button class="btn" type="button" id="b-add-source">Add another AI</button></div>
+          <div class="fields">
+            <label for="f-owner">What should your AI call you?<input id="f-owner" type="text" maxlength="30" placeholder="First name or nickname"></label>
+            <label for="f-paid">What you paid for AI plans this year, in dollars (optional)<input id="f-paid" type="text" inputmode="decimal" maxlength="10" placeholder="e.g. 480"></label>
+          </div>
+          <div class="facts" id="facts"></div>
+          <p class="note" id="facts-note"></p>
+        </div>
+      </section>
+
+      <section class="step">
+        <span class="step-num">3</span>
+        <div>
+          <h2>Let your favorite AI write the cards</h2>
+          <p>This copies the card-writing prompt together with everything from step 2. Paste it into the AI you want as your narrator. It replies with your deck.</p>
+          <div class="row"><button class="btn primary" type="button" id="b-copy-bundle" disabled>Copy for your AI</button><span class="status idle" id="bundle-status">Paste at least one block in step 2 first.</span></div>
+        </div>
+      </section>
+
+      <section class="step">
+        <span class="step-num">4</span>
+        <div>
+          <h2>Paste your deck and open the pack</h2>
+          <p>Paste the reply from step 3 here. Then open your pack, flip the cards, make a video, or share it.</p>
+          <textarea id="deck-in" aria-label="Your deck from your AI" placeholder='{"deck": "ai-roast/1", ...}'></textarea>
+          <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="b-load-deck">Open my pack</button><span class="status idle" id="deck-status"></span></div>
+          <p class="note" style="margin-top:14px">To share it, make a video from the deck view and post it. If this page is hosted at its own web address, "Copy share link" also gives you a link with your deck inside (private cards left out).</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="application/json" id="deck-data">null</script>
+<script type="text/plain" id="p-deck">{{DECK_PROMPT}}</script>
+<script type="text/plain" id="p-chat">{{GATHER_CHAT}}</script>
+<script type="text/plain" id="p-coding">{{GATHER_CODING}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{{APP_JS}}
+</script>

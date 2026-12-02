@@ -1,0 +1,14 @@
+# Personal data: never commit
+out/
+ai-wrapped-*.json
+ai-wrapped-*-pack.md
+*-context.json
+*-deck.json
+
+# Build output except the GitHub Pages copy in docs/
+dist/
+
+# Local editor and agent settings
+.claude/
+.DS_Store
+node_modules/
